@@ -32,9 +32,14 @@ description = "🚪 Lance le gateway (port 4000) — démarrer les 3 subgraphs A
 dir = "gateway"
 run = "npm run dev"
 
+[tasks."docker:build"]
+description = "🏗️ Construit les 4 images avec Docker Bake (docker-bake.hcl)"
+run = "docker buildx bake --load"
+
 [tasks."docker:up"]
 description = "🐳 Lance toute la démo dans Docker (subgraphs, gateway, Grafana)"
-run = "docker compose up --build"
+depends = ["docker:build"]
+run = "docker compose up"
 
 [tasks.grafana]
 description = "📊 Lance Grafana + collecteur OTLP (http://localhost:3000) pour le mode dev"

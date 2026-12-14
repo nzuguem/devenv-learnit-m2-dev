@@ -1,0 +1,5 @@
+# Lu par BuildKit pour tout build utilisant ce Dockerfile, quel que soit le contexte
+node_modules
+dist
+supergraph.graphql
+.gitignore

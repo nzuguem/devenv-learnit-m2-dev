@@ -58,8 +58,10 @@ Le gateway tient dans `gateway/src/server.ts`. Les opérations de la démo sont 
 **Option A, tout dans Docker** (le plus simple) :
 
 ```bash
-mise run docker:up          # ou : docker compose up --build
+mise run docker:up          # ou : docker buildx bake --load && docker compose up
 ```
+
+Les 4 images partagent un seul `Dockerfile`. `docker-bake.hcl` génère une cible par service avec une matrice (contexte + port). `docker buildx bake users --load` reconstruit un seul service.
 
 **Option B, en local** (4 terminaux, les subgraphs **avant** le gateway) :
 

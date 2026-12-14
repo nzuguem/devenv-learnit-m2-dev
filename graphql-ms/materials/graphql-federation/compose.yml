@@ -1,5 +1,6 @@
 # Démo complète : 3 subgraphs + gateway + Grafana (traces OpenTelemetry)
-#   mise run docker:up   (ou : docker compose up --build)
+#   mise run docker:up   (ou : docker buildx bake --load && docker compose up)
+# Les images sont construites par docker-bake.hcl (un seul Dockerfile pour les 4 services)
 
 # Healthcheck commun aux 3 subgraphs
 x-subgraph: &subgraph
@@ -12,7 +13,7 @@ x-subgraph: &subgraph
 services:
   users:
     <<: *subgraph
-    build: subgraphs/users
+    image: graphql-federation/users:latest
     environment:
       PORT: 4001
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
@@ -20,7 +21,7 @@ services:
 
   products:
     <<: *subgraph
-    build: subgraphs/products
+    image: graphql-federation/products:latest
     environment:
       PORT: 4002
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
@@ -28,14 +29,14 @@ services:
 
   reviews:
     <<: *subgraph
-    build: subgraphs/reviews
+    image: graphql-federation/reviews:latest
     environment:
       PORT: 4003
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
     ports: ["4003:4003"]
 
   gateway:
-    build: gateway
+    image: graphql-federation/gateway:latest
     ports: ["4000:4000"]
     environment:
       USERS_URL: http://users:4001/graphql
