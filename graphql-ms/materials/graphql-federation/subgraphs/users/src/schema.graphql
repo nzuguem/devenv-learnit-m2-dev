@@ -1,19 +1,22 @@
-# The @key directive marks User as an entity that can be referenced
+# ┌──────────────────────────────────────────────────────────────────────────┐
+# │ Subgraph USERS (port 4001)                                               │
+# │ Possède : l'entité User (id, fullName, email)                            │
+# │ Étend   : rien                                                           │
+# └──────────────────────────────────────────────────────────────────────────┘
 
-# by other subgraphs. The "id" field is the primary key.
-extend schema @link(url: "https://specs.apollo.dev/federation/v2.0", import: ["@key"])
+# Active Federation v2 et importe la seule directive utilisée ici : @key
+extend schema @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key"])
 
 type Query {
     user(id: ID!): User
-    users(limit: Int, offset: Int): [User!]!
+    users: [User!]!
 }
 
-# The User entity - this is the authoritative definition
-# Other subgraphs can extend this type but Users service owns it
+# @key(fields: "id") fait de User une ENTITÉ : un type que les autres subgraphs
+# peuvent référencer (products, reviews) et enrichir avec leurs propres champs.
+# "id" est la clé qui permet au gateway de retrouver un User dans ce subgraph.
 type User @key(fields: "id") {
     id: ID!
-    email: String!
-    username: String!
     fullName: String!
-    createdAt: String!
+    email: String!
 }

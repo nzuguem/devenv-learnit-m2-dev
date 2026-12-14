@@ -1,0 +1,9 @@
+# 1️⃣  Un seul subgraph : users
+# Le query plan ne contient qu'un seul Fetch(service: "users").
+query Users {
+    users {
+        id
+        fullName
+        email
+    }
+}

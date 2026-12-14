@@ -1,44 +1,41 @@
+# Démo GraphQL Federation : mise tasks   (liste : `mise tasks`)
+
 [env]
-OTEL_EXPORTER_OTLP_ENDPOINT='http://localhost:4318'
+# Traces envoyées à Grafana (mise run grafana). Sans Grafana lancé, rien ne casse.
+OTEL_EXPORTER_OTLP_ENDPOINT = 'http://localhost:4318'
 
-[tasks."start:gateway"]
+[tasks.install]
+description = "📥 Installe les dépendances des 4 services"
 run = '''
-cd ./gateway
-npm install
-npm run build
-npm run start
+for dir in subgraphs/users subgraphs/products subgraphs/reviews gateway; do
+  (cd "$dir" && npm install)
+done
 '''
 
-[tasks."start:users"]
-run = '''
-cd ./subgraphs/users
-npm install
-npm run build
-npm run start
-'''
+[tasks."dev:users"]
+description = "👤 Lance le subgraph users (port 4001)"
+dir = "subgraphs/users"
+run = "npm run dev"
 
-[tasks."start:products"]
-run = '''
-cd ./subgraphs/products
-npm install
-npm run build
-npm run start
-'''
+[tasks."dev:products"]
+description = "📦 Lance le subgraph products (port 4002)"
+dir = "subgraphs/products"
+run = "npm run dev"
 
-[tasks."start:reviews"]
-run = '''
-cd ./subgraphs/reviews
-npm install
-npm run build
-npm run start
-'''
+[tasks."dev:reviews"]
+description = "⭐ Lance le subgraph reviews (port 4003)"
+dir = "subgraphs/reviews"
+run = "npm run dev"
 
-[tasks."start:all:docker"]
-run = '''
-docker compose up --build
-'''
+[tasks."dev:gateway"]
+description = "🚪 Lance le gateway (port 4000) — démarrer les 3 subgraphs AVANT"
+dir = "gateway"
+run = "npm run dev"
 
-[tasks."start:grafana:otel-lgtm"]
-run = '''
-docker run -it --rm -p 4318:4318 -p 3000:3000 grafana/otel-lgtm:latest
-'''
+[tasks."docker:up"]
+description = "🐳 Lance toute la démo dans Docker (subgraphs, gateway, Grafana)"
+run = "docker compose up --build"
+
+[tasks.grafana]
+description = "📊 Lance Grafana + collecteur OTLP (http://localhost:3000) pour le mode dev"
+run = "docker run -it --rm -p 4318:4318 -p 3000:3000 grafana/otel-lgtm:latest"

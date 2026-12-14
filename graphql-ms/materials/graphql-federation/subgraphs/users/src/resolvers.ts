@@ -1,18 +1,18 @@
-import { users } from "./datasource";
+import { users } from './database';
+
+const findUser = (id: string) => users.find(user => user.id === id);
 
 export const resolvers = {
     Query: {
-        user: (_, { id }) => users.find(user => user.id === id),
-        users: (_, { limit = 10, offset = 0 }) => {
-            return users.slice(offset, offset + limit);
-        },
+        user: (_parent: unknown, args: { id: string }) => findUser(args.id),
+        users: () => users,
     },
 
     User: {
-        // __resolveReference is called when another subgraph references a User
-        // The gateway passes the key fields (id) as the "reference" parameter
-        __resolveReference: (reference) => {
-            return users.find(user => user.id === reference.id);
-        },
+        // 🔑 Résolution d'entité.
+        // Quand un autre subgraph renvoie un User (ex. Product.seller), il ne connaît
+        // que sa clé. Le gateway nous envoie alors cette « référence »
+        // { __typename: 'User', id: 'u1' } et nous renvoyons le User complet.
+        __resolveReference: (reference: { id: string }) => findUser(reference.id),
     },
 };

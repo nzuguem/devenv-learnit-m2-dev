@@ -1,0 +1,21 @@
+# 5️⃣  Dans les coulisses : ce que le gateway envoie à un subgraph.
+# ⚠️ À exécuter DIRECTEMENT sur le subgraph products : http://localhost:4002/graphql
+#
+# `_entities` est ajouté automatiquement par buildSubgraphSchema.
+# Le gateway lui passe des « représentations » (clé + __typename) et le subgraph
+# renvoie les champs demandés pour chacune d'elles.
+query Entities {
+    _entities(representations: [
+        { __typename: "User", id: "u1" }
+        { __typename: "Product", id: "p3" }
+    ]) {
+        ... on User {
+            id
+            products { name }
+        }
+        ... on Product {
+            name
+            price
+        }
+    }
+}

@@ -1,52 +1,27 @@
-import {createYoga} from "graphql-yoga"
-import {createServer} from "node:http";
-import { schema } from "./schema";
-import { useOpenTelemetry } from "@envelop/opentelemetry";
-import { defaultResource, resourceFromAttributes } from "@opentelemetry/resources";
-import { ATTR_SERVICE_NAME } from "@opentelemetry/semantic-conventions";
-import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
-import { BatchSpanProcessor, NodeTracerProvider } from "@opentelemetry/sdk-trace-node";
-import { registerInstrumentations } from "@opentelemetry/instrumentation";
-import { HttpInstrumentation } from "@opentelemetry/instrumentation-http";
-import { ExpressInstrumentation } from "@opentelemetry/instrumentation-express";
-import { GraphQLInstrumentation } from "@opentelemetry/instrumentation-graphql";
+import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { join } from 'node:path';
+import { buildSubgraphSchema } from '@apollo/subgraph';
+import { useEngine } from '@envelop/core';
+import { execute, parse } from 'graphql';
+import { createYoga } from 'graphql-yoga';
+import { resolvers } from './resolvers';
 
-// Register server-related instrumentation
-registerInstrumentations({
-    instrumentations: [
-        new HttpInstrumentation(),
-        new ExpressInstrumentation(),
-        new GraphQLInstrumentation()
-    ]
-});
-const resource = defaultResource().merge(
-    resourceFromAttributes({
-        [ATTR_SERVICE_NAME]: 'users',
-    }),
-);
-const exporter = new OTLPTraceExporter();
-const provider = new NodeTracerProvider({
-    resource: resource,
-    spanProcessors: [new BatchSpanProcessor(exporter)],
-})
-provider.register()
+const PORT = Number(process.env.PORT ?? 4001);
 
-const handler = createYoga({
+// buildSubgraphSchema (et non makeExecutableSchema) ajoute au schéma ce dont le
+// gateway a besoin : Query._service (SDL du subgraph) et Query._entities (références).
+const typeDefs = parse(readFileSync(join(__dirname, 'schema.graphql'), 'utf-8'));
+const schema = buildSubgraphSchema([{ typeDefs, resolvers }]);
+
+const yoga = createYoga({
     schema,
-    graphiql: false,
-    plugins: [
-        useOpenTelemetry(
-            {
-                resolvers: true,
-                variables: true,
-                result: true,
-            },
-            provider
-        )
-    ]
-})
-const server = createServer(handler)
+    graphiql: { title: 'Subgraph users' },
+    // Exécute les requêtes avec `execute` de graphql-js (et non l'exécuteur interne de
+    // Yoga) : c'est lui qu'OpenTelemetry instrumente → un span par resolver (telemetry.ts).
+    plugins: [useEngine({ execute })],
+});
 
-server.listen(4001, () => {
-    console.info('Users Subgraph GraphQL is running on http://localhost:4001/graphql')
-})
+createServer(yoga).listen(PORT, () => {
+    console.info(`👤 Subgraph users  : http://localhost:${PORT}/graphql`);
+});

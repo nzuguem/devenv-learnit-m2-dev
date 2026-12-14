@@ -1,0 +1,32 @@
+# 3️⃣  Les trois subgraphs dans une seule requête.
+# Le client ne voit qu'UN schéma : il ne sait pas quel subgraph sert quel champ.
+# Variables : { "userId": "u1" }
+query UserProfile($userId: ID!) {
+    user(id: $userId) {
+        # subgraph users (propriétaire de User)
+        id
+        fullName
+        email
+
+        # subgraph products (ajoute User.products)
+        products {
+            name
+            price
+
+            # subgraph reviews (ajoute Product.averageRating / reviewCount)
+            averageRating
+            reviewCount
+        }
+
+        # subgraph reviews (ajoute User.reviews / averageRatingGiven)
+        reviews {
+            rating
+            title
+            product {
+                # retour au subgraph products, via la référence { __typename: "Product", id }
+                name
+            }
+        }
+        averageRatingGiven
+    }
+}

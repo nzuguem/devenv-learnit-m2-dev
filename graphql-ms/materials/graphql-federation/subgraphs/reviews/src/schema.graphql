@@ -1,8 +1,14 @@
-extend schema @link(url: "https://specs.apollo.dev/federation/v2.0", import: ["@key", "@external"])
+# ┌──────────────────────────────────────────────────────────────────────────┐
+# │ Subgraph REVIEWS (port 4003)                                             │
+# │ Possède : le type Review (un simple type, pas une entité)                │
+# │ Étend   : User    → reviews, averageRatingGiven                          │
+# │           Product → reviews, averageRating, reviewCount                  │
+# └──────────────────────────────────────────────────────────────────────────┘
+
+extend schema @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key"])
 
 type Query {
-    reviewsForProduct(productId: ID!): [Review!]!
-    reviewsByUser(userId: ID!): [Review!]!
+    reviews: [Review!]!
 }
 
 type Mutation {
@@ -17,26 +23,26 @@ input CreateReviewInput {
     body: String!
 }
 
-type Review @key(fields: "id") {
+# Review n'a pas de @key : aucun autre subgraph n'a besoin de le référencer.
+# Un type ne devient une entité que s'il doit être partagé entre subgraphs.
+type Review {
     id: ID!
     rating: Int!
     title: String!
     body: String!
-    createdAt: String!
 
-    # References to entities from other subgraphs
+    # Références vers des entités des autres subgraphs (users, products)
     author: User!
     product: Product!
 }
 
-# Extend User to add reviews field
+# Entités étrangères : on déclare leur clé + les champs que CE subgraph ajoute.
 type User @key(fields: "id") {
     id: ID!
     reviews: [Review!]!
     averageRatingGiven: Float
 }
 
-# Extend Product to add reviews and rating fields
 type Product @key(fields: "id") {
     id: ID!
     reviews: [Review!]!

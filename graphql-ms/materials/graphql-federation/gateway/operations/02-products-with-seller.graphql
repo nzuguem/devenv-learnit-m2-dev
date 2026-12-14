@@ -1,0 +1,14 @@
+# 2️⃣  Deux subgraphs : products → users
+# products ne connaît que l'id du vendeur et renvoie { __typename: "User", id }.
+# Le gateway appelle ensuite users avec `_entities(representations: [...])`
+# pour récupérer fullName. Regardez le query plan : Sequence → Fetch → Flatten → Fetch.
+query ProductsWithSeller {
+    products {
+        name
+        price
+        seller {
+            id
+            fullName
+        }
+    }
+}

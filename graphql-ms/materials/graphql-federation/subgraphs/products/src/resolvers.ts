@@ -1,37 +1,29 @@
-import { products } from "./datasource";
+import { Product, products } from './database';
+
+const findProduct = (id: string) => products.find(product => product.id === id);
 
 export const resolvers = {
     Query: {
-        product: (_, { id }) => products.find(p => p.id === id),
-        products: (_, { category, limit = 10, offset = 0 }) => {
-            let result = products;
-
-            if (category) {
-                result = result.filter(p => p.category === category);
-            }
-
-            // Apply pagination
-            return result.slice(offset, offset + limit);
-        },
+        product: (_parent: unknown, args: { id: string }) => findProduct(args.id),
+        products: () => products,
     },
 
     Product: {
-        // Resolve the reference when the gateway needs to fetch a Product
-        __resolveReference: (reference) => {
-            return products.find(p => p.id === reference.id);
-        },
+        // 🔑 Résolution d'entité : le gateway nous envoie { __typename: 'Product', id }
+        // (par exemple depuis Review.product) et nous renvoyons le Product complet.
+        __resolveReference: (reference: { id: string }) => findProduct(reference.id),
 
-        // The gateway will resolve the full User from the Users subgraph
-        seller: (product) => {
-            // Return just the key fields - the gateway handles the rest
-            return { __typename: 'User', id: product.sellerId };
-        },
+        // ➡️ Référence vers une entité d'un autre subgraph.
+        // On ne connaît que l'id du vendeur : on renvoie une référence et c'est le
+        // gateway qui demandera le reste (fullName, email…) au subgraph users.
+        seller: (product: Product) => ({ __typename: 'User', id: product.sellerId }),
     },
 
     User: {
-        // When the gateway asks for products for a User reference,
-        products: (user) => {
-            return products.filter(p => p.sellerId === user.id);
-        },
+        // ➕ Champ ajouté à une entité étrangère.
+        // Pas de __resolveReference pour User ici : `user` n'est PAS un User complet,
+        // c'est la référence { __typename, id } envoyée par le gateway.
+        // L'id suffit pour trouver ses produits.
+        products: (user: { id: string }) => products.filter(product => product.sellerId === user.id),
     },
 };

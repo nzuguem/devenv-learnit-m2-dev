@@ -1,35 +1,53 @@
-services:
-  gateway:
-    build: gateway
-    ports:
-      - 4000:4000
-    restart: on-failure
-    environment:
-      HOST_USERS_SUBGRAPH_SERVICE_BASE_URL: http://users:4001
-      HOST_PRODUCTS_SUBGRAPH_SERVICE_BASE_URL: http://products:4002
-      HOST_REVIEWS_SUBGRAPH_SERVICE_BASE_URL: http://reviews:4003
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
-    depends_on:
-      - users
-      - products
-      - reviews
+# Démo complète : 3 subgraphs + gateway + Grafana (traces OpenTelemetry)
+#   mise run docker:up   (ou : docker compose up --build)
 
+# Healthcheck commun aux 3 subgraphs
+x-subgraph: &subgraph
+  healthcheck:
+    # Yoga expose /health : le gateway attend que les subgraphs répondent
+    test: ["CMD-SHELL", "wget -qO- http://localhost:$$PORT/health || exit 1"]
+    interval: 2s
+    retries: 15
+
+services:
   users:
+    <<: *subgraph
     build: subgraphs/users
     environment:
+      PORT: 4001
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
+    ports: ["4001:4001"]
 
   products:
+    <<: *subgraph
     build: subgraphs/products
     environment:
+      PORT: 4002
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
+    ports: ["4002:4002"]
 
   reviews:
+    <<: *subgraph
     build: subgraphs/reviews
     environment:
+      PORT: 4003
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
+    ports: ["4003:4003"]
 
+  gateway:
+    build: gateway
+    ports: ["4000:4000"]
+    environment:
+      USERS_URL: http://users:4001/graphql
+      PRODUCTS_URL: http://products:4002/graphql
+      REVIEWS_URL: http://reviews:4003/graphql
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
+    depends_on:
+      users: { condition: service_healthy }
+      products: { condition: service_healthy }
+      reviews: { condition: service_healthy }
+
+  # Grafana + Tempo (traces) tout-en-un : http://localhost:3000
   otel-lgtm:
     image: grafana/otel-lgtm:latest
-    ports:
-      - 3000:3000
+    ports: ["3000:3000"]

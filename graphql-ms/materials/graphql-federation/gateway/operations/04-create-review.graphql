@@ -1,0 +1,18 @@
+# 4️⃣  Une mutation fédérée.
+# La mutation est exécutée par reviews, puis le gateway complète la réponse
+# avec users (author.fullName) et products (product.name).
+mutation CreateReview {
+    createReview(input: {
+        productId: "p4"
+        authorId: "u2"
+        rating: 3
+        title: "Nice light"
+        body: "A bit too bright at night."
+    }) {
+        id
+        rating
+        title
+        author { fullName }
+        product { name averageRating reviewCount }
+    }
+}
